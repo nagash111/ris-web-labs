@@ -16,3 +16,21 @@ export const items = ref([
     status: 'InProgress'
   }
 ])
+
+let nextId = 3
+
+export function addItem({ title, siteId, description }) {
+  const newItem = {
+    id: nextId,
+    number: `TMP-${nextId}`,
+    title,
+    siteId,
+    description,
+    status: 'New'
+  }
+
+  items.value.push(newItem)
+  nextId++
+
+  return newItem
+}

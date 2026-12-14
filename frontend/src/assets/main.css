@@ -482,3 +482,11 @@ td {
     flex-direction: column;
   }
 }
+
+.error-message {
+  display: block;
+  margin-top: 6px;
+  color: #dc3545;
+  font-size: 13px;
+  line-height: 1.4;
+}
