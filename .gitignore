@@ -16,3 +16,18 @@ dist/
 # Operating system
 .DS_Store
 Thumbs.db
+
+# .NET build files
+**/bin/
+**/obj/
+
+# .NET IDE and user settings
+.vs/
+*.user
+*.suo
+
+# Local certificates and keys
+*.pfx
+*.p12
+*.key
+*.pem
