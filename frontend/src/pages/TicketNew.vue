@@ -1,8 +1,7 @@
-
 <script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { addItem } from '../ticketsStore.js'
+import { createTicket } from '../api/tickets.js'
 
 const router = useRouter()
 
@@ -18,12 +17,19 @@ const errors = ref({
   description: ''
 })
 
-function onCreate() {
+const isSubmitting = ref(false)
+const serverError = ref('')
+
+async function onCreate() {
+  if (isSubmitting.value) return
+
   errors.value = {
     title: '',
     siteId: '',
     description: ''
   }
+
+  serverError.value = ''
 
   const title = form.value.title.trim()
   const description = form.value.description.trim()
@@ -46,23 +52,37 @@ function onCreate() {
     hasErrors = true
   }
 
-  if (hasErrors) {
-    return
+  if (hasErrors) return
+
+  isSubmitting.value = true
+
+  try {
+    const createdTicket = await createTicket({
+      title,
+      siteId,
+      description
+    })
+
+    console.log('Созданная заявка:', createdTicket)
+
+    form.value = {
+      title: '',
+      siteId: 0,
+      description: ''
+    }
+
+    router.push('/')
+  } catch (error) {
+    if (error.status === 400) {
+      serverError.value = 'Проверьте поля'
+    } else if (error.status === 500) {
+      serverError.value = 'Сервер не смог обработать запрос'
+    } else {
+      serverError.value = 'Нет связи с сервером'
+    }
+  } finally {
+    isSubmitting.value = false
   }
-
-  addItem({
-    title,
-    siteId,
-    description
-  })
-
-  form.value = {
-    title: '',
-    siteId: 0,
-    description: ''
-  }
-
-  router.push('/')
 }
 </script>
 
@@ -116,13 +136,26 @@ function onCreate() {
           </small>
         </div>
 
+        <small v-if="serverError" class="error-message">
+          {{ serverError }}
+        </small>
+
         <div class="form-actions">
-          <button type="button" class="secondary-button" @click="router.push('/')">
+          <button
+            type="button"
+            class="secondary-button"
+            :disabled="isSubmitting"
+            @click="router.push('/')"
+          >
             Отмена
           </button>
 
-          <button type="submit" class="primary-button">
-            Создать заявку
+          <button
+            type="submit"
+            class="primary-button"
+            :disabled="isSubmitting"
+          >
+            {{ isSubmitting ? 'Создаём…' : 'Создать заявку' }}
           </button>
         </div>
       </form>
