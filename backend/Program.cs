@@ -9,8 +9,9 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// Регистрация сервисов приложения через DI
-builder.Services.AddScoped<ITicketService, TicketService>();
+// Регистрация сервиса заявок.
+// Singleton сохраняет список заявок между HTTP-запросами.
+builder.Services.AddSingleton<IRepairService, RepairService>();
 
 var app = builder.Build();
 
@@ -29,12 +30,8 @@ app.MapGet("/info", () => Results.Ok(new
 {
     Application = "RepairSystem API",
     Environment = app.Environment.EnvironmentName,
-    Version = "Лабораторная работа 7"
+    Version = "Лабораторная работа 8"
 }));
-
-// Проверка работы сервиса через DI
-app.MapGet("/service-status", (ITicketService ticketService) =>
-    Results.Ok(ticketService.GetServiceStatus()));
 
 app.UseAuthorization();
 
