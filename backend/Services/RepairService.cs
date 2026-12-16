@@ -1,30 +1,37 @@
+using backend.Data;
 using backend.Dtos;
 using backend.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace backend.Services;
 
 public class RepairService : IRepairService
 {
-    private readonly List<Repair> repairs = new();
+    private readonly AppDbContext db;
 
-    private int nextId = 1;
+    public RepairService(AppDbContext db)
+    {
+        this.db = db;
+    }
 
     public List<Repair> GetAll()
     {
-        return repairs;
+        return db.Repairs
+            .AsNoTracking()
+            .ToList();
     }
 
     public Repair? GetById(int id)
     {
-        return repairs.FirstOrDefault(r => r.Id == id);
+        return db.Repairs
+            .FirstOrDefault(r => r.Id == id);
     }
 
     public Repair Create(CreateRepairRequest request, int createdByUserId)
     {
         var repair = new Repair
         {
-            Id = nextId,
-            Number = $"R-{100 + nextId}",
+            Number = $"R-{DateTime.UtcNow:yyyyMMddHHmmssfff}",
             Title = request.Title,
             SiteId = request.SiteId,
             Description = request.Description,
@@ -34,8 +41,8 @@ public class RepairService : IRepairService
             CreatedAt = DateTime.UtcNow
         };
 
-        repairs.Add(repair);
-        nextId++;
+        db.Repairs.Add(repair);
+        db.SaveChanges();
 
         return repair;
     }
@@ -48,9 +55,12 @@ public class RepairService : IRepairService
             return null;
 
         if (repair.Status != "New")
-            throw new InvalidOperationException("Нельзя назначить исполнителя для этой заявки");
+            throw new InvalidOperationException(
+                "Нельзя назначить исполнителя для этой заявки");
 
         repair.AssigneeUserId = assigneeUserId;
+
+        db.SaveChanges();
 
         return repair;
     }
@@ -65,23 +75,29 @@ public class RepairService : IRepairService
         if (status == "InProgress")
         {
             if (repair.AssigneeUserId == null)
-                throw new InvalidOperationException("Нельзя начать работу без исполнителя");
+                throw new InvalidOperationException(
+                    "Нельзя начать работу без исполнителя");
 
             if (repair.AssigneeUserId != currentUserId)
-                throw new InvalidOperationException("В работу может перевести только назначенный исполнитель");
+                throw new InvalidOperationException(
+                    "В работу может перевести только назначенный исполнитель");
 
             if (repair.Status != "New")
-                throw new InvalidOperationException("Недопустимый переход статуса");
+                throw new InvalidOperationException(
+                    "Недопустимый переход статуса");
         }
         else if (status == "Closed")
         {
-            if (repair.Status != "InProgress" || repair.AssigneeUserId != currentUserId)
-                throw new InvalidOperationException("Закрыть заявку может только назначенный исполнитель");
+            if (repair.Status != "InProgress" ||
+                repair.AssigneeUserId != currentUserId)
+                throw new InvalidOperationException(
+                    "Закрыть заявку может только назначенный исполнитель");
         }
         else if (status == "Cancelled")
         {
             if (repair.Status != "New")
-                throw new InvalidOperationException("Отменить можно только новую заявку");
+                throw new InvalidOperationException(
+                    "Отменить можно только новую заявку");
         }
         else
         {
@@ -89,6 +105,8 @@ public class RepairService : IRepairService
         }
 
         repair.Status = status;
+
+        db.SaveChanges();
 
         return repair;
     }
